@@ -1,0 +1,581 @@
+<title>SOLARPREDICT</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Simulador visual de energía solar con una casa y un panel en el techo. Se mueve la hora del día y se cambian el tamaño del panel, la eficiencia, las horas de sol, las nubes y la temperatura; el panel muestra la potencia, el calor y la energía generada. Explica el modelo (función, ecuación diferencial e integral) en tres pasos sencillos. Parecido a un panel de control de energía solar doméstica.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@500;600&display=swap">
+<style>
+/* Concepto: panel de control doméstico. Una casa con su panel solar manda en la parte alta; debajo, tarjetas suaves con una sola idea cada una. Naranja como único acento. */
+:root {
+  --bg: #e9e6df;
+  --surface: #f8f4ec;
+  --surface2: #ece6d9;
+  --ink: #1c1a17;
+  --muted: #6c675d;
+  --line: #ded7c7;
+  --accent: #e5470c;
+  --on-accent: #ffffff;
+  --yellow: #f2b51d;
+  --bar-off: #d9d1bf;
+  --sky-top: #d4d7d9;
+  --sky-bottom: #efebe2;
+  --ground: #cdc7b8;
+  --house: #f7f3eb;
+  --roof: #45454a;
+  --door: #8c6b4e;
+  --win: #f4c870;
+  --tree: #9fb48b;
+  --trunk: #8b7b67;
+  --cloud: #ffffff;
+  --cell: #1f2f52;
+  --night: #0a1320;
+  --sun: #f0a30a;
+  --font-head: "Poppins", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11100e; --surface: #1d1b18; --surface2: #292621; --ink: #f3efe7; --muted: #a8a295; --line: #302d27;
+    --accent: #ff6a2f; --on-accent: #1a0a02; --yellow: #f6c23e; --bar-off: #37332c;
+    --sky-top: #2a2f35; --sky-bottom: #1c1b19; --ground: #2a2824; --house: #bab4a7; --roof: #2b2b2e; --door: #5c4733;
+    --win: #f5c96a; --tree: #51694b; --trunk: #5a4e41; --cloud: #4a4e54; --cell: #2b4577; --night: #02060b; --sun: #f6bd3b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11100e; --surface: #1d1b18; --surface2: #292621; --ink: #f3efe7; --muted: #a8a295; --line: #302d27;
+  --accent: #ff6a2f; --on-accent: #1a0a02; --yellow: #f6c23e; --bar-off: #37332c;
+  --sky-top: #2a2f35; --sky-bottom: #1c1b19; --ground: #2a2824; --house: #bab4a7; --roof: #2b2b2e; --door: #5c4733;
+  --win: #f5c96a; --tree: #51694b; --trunk: #5a4e41; --cloud: #4a4e54; --cell: #2b4577; --night: #02060b; --sun: #f6bd3b;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+.wrap {
+  max-width: 1160px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 18px 56px;
+}
+h1, h2, h3 { font-family: var(--font-head); font-weight: 600; text-wrap: balance; margin: 0; }
+.num { font-family: var(--font-head); font-weight: 600; font-variant-numeric: tabular-nums; }
+button { font: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Barra superior */
+.nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-bottom: 18px; }
+.logo { display: flex; align-items: center; gap: 9px; font-family: var(--font-head); font-weight: 600; font-size: 19px; letter-spacing: .04em; }
+.pills { display: flex; gap: 6px; padding: 5px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; }
+.pills button { border: 0; background: transparent; color: var(--ink); padding: 7px 16px; border-radius: 999px; font-size: 14px; font-weight: 500; }
+.pills button:hover { background: var(--surface2); }
+.pills button.on { background: var(--accent); color: var(--on-accent); }
+
+/* Portada */
+.hero { position: relative; border-radius: 28px; overflow: hidden; border: 1px solid var(--line); background: linear-gradient(var(--sky-top), var(--sky-bottom)); }
+.hero-head { padding: 26px 30px 0; max-width: 640px; }
+.hero-head h1 { font-size: clamp(27px, 4.4vw, 46px); line-height: 1.1; }
+.hero-head h1 em { font-style: normal; color: var(--accent); }
+.hero-head p { margin: 10px 0 0; color: var(--muted); max-width: 46ch; }
+.scene-wrap { position: relative; }
+.scene { display: block; width: 100%; height: auto; }
+.floats { position: absolute; left: 20px; right: 20px; bottom: 14px; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; pointer-events: none; }
+.glass { pointer-events: auto; background: color-mix(in srgb, var(--surface) 80%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); border-radius: 18px; padding: 12px 16px; min-width: 210px; }
+.glass .lbl { font-size: 12.5px; color: var(--muted); font-weight: 500; }
+.glass .big { font-size: 26px; line-height: 1.2; }
+.glass .big small { font-size: 14px; color: var(--muted); font-weight: 500; margin-left: 3px; }
+.glass .sub { font-size: 12.5px; color: var(--muted); }
+.track { height: 10px; border-radius: 999px; background: var(--surface2); overflow: hidden; margin: 6px 0 4px; }
+.track i { display: block; height: 100%; width: 0; border-radius: 999px; background: var(--accent); }
+.hero-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 14px 20px 18px; background: var(--surface); border-top: 1px solid var(--line); }
+.hero-bar .clock { font-size: 22px; min-width: 3.4em; }
+.hero-bar input[type=range] { flex: 1 1 200px; min-width: 0; accent-color: var(--accent); }
+.hero-bar .sun-times { font-size: 13px; color: var(--muted); }
+.go { background: var(--accent); color: var(--on-accent); border: 0; border-radius: 999px; padding: 11px 24px; font-family: var(--font-head); font-weight: 600; letter-spacing: .06em; }
+.go:hover { filter: brightness(1.07); }
+
+/* Secciones */
+section { margin-top: 18px; scroll-margin-top: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 20px; min-width: 0; }
+.card h3 { font-size: 15px; }
+.card .cap { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+.row1 { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 16px; align-items: start; }
+.row2 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+
+/* Controles */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 16px; }
+.chips button { border: 1px solid var(--line); background: var(--surface2); color: var(--ink); padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 500; }
+.chips button:hover { border-color: var(--accent); }
+.field { display: grid; grid-template-columns: 1fr auto; column-gap: 8px; margin-bottom: 12px; }
+.field label { font-weight: 500; font-size: 14px; }
+.field output { font-family: var(--font-head); font-weight: 500; font-size: 14px; font-variant-numeric: tabular-nums; }
+.field input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); margin: 4px 0 0; }
+.note { margin: 4px 0 0; padding: 9px 12px; border-radius: 12px; background: var(--surface2); font-size: 13px; color: var(--muted); }
+.note b { color: var(--ink); font-weight: 600; }
+details.more { margin-top: 14px; }
+details.more summary { cursor: pointer; font-size: 13.5px; font-weight: 500; color: var(--muted); padding: 4px 0 10px; }
+
+/* Gráfica principal */
+.chart-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; margin-bottom: 8px; }
+.seg { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: var(--surface2); border-radius: 999px; }
+.seg button { border: 0; background: transparent; color: var(--ink); padding: 6px 14px; border-radius: 999px; font-size: 13.5px; font-weight: 500; }
+.seg button.on { background: var(--accent); color: var(--on-accent); }
+.readout { font-size: 14px; color: var(--muted); }
+.readout b { color: var(--ink); font-family: var(--font-head); font-weight: 600; }
+.chart { display: block; width: 100%; height: auto; cursor: crosshair; touch-action: pan-y; }
+.chart text { fill: var(--muted); font: 11px var(--font-body); }
+.chart .gl { stroke: var(--line); stroke-width: 1; }
+.chart .on { fill: var(--accent); }
+.chart .off { fill: var(--bar-off); }
+.integral { margin-top: 14px; padding: 16px 18px; border-radius: 16px; background: var(--surface2); }
+.integral .eq1 { font-family: "Cambria Math", "STIX Two Math", Georgia, serif; font-size: clamp(19px, 3.2vw, 26px); overflow-x: auto; white-space: nowrap; }
+.integral .lim { display: inline-flex; flex-direction: column; justify-content: space-between; vertical-align: middle; height: 1.9em; margin: 0 0.25em 0 0.05em; font-size: 0.5em; line-height: 1; font-family: var(--font-body); color: var(--muted); }
+.integral .eq1 b { font-family: var(--font-head); font-size: 0.8em; color: var(--accent); }
+.integral .eq2 { margin-top: 8px; font-family: "Cambria Math", "STIX Two Math", Georgia, serif; font-size: 16px; color: var(--muted); overflow-x: auto; white-space: nowrap; }
+.integral p { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+.trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.trio div { background: var(--surface2); border-radius: 14px; padding: 10px 14px; min-width: 0; }
+.trio span { display: block; font-size: 12.5px; color: var(--muted); }
+.trio .num { font-size: 20px; }
+.trio .num small { font-size: 12.5px; color: var(--muted); font-weight: 500; margin-left: 3px; }
+
+/* Tarjetas pequeñas */
+.gauge { display: block; width: 100%; max-width: 260px; margin: 6px auto 0; }
+.gauge text { fill: var(--muted); font: 11px var(--font-body); }
+.bars2 { display: flex; align-items: flex-end; justify-content: center; gap: 26px; height: 150px; margin: 14px 0 6px; }
+.bars2 .b { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; width: 64px; }
+.bars2 .b i { display: block; width: 100%; border-radius: 12px 12px 6px 6px; min-height: 8px; }
+.bars2 .b .v { font-family: var(--font-head); font-weight: 600; font-size: 14px; margin-bottom: 5px; }
+.bars2 .b .n { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+.eq { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; }
+.eq li { display: flex; align-items: baseline; gap: 10px; }
+.eq .num { font-size: 26px; min-width: 3.2ch; }
+.eq span.t { font-size: 14px; color: var(--muted); }
+
+/* Cómo funciona */
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 14px; }
+.step { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 20px; min-width: 0; }
+.step .ic { width: 44px; height: 44px; border-radius: 14px; background: var(--surface2); display: grid; place-items: center; margin-bottom: 12px; }
+.step h3 { font-size: 17px; margin-bottom: 6px; }
+.step p { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
+.step .today { font-size: 13.5px; font-weight: 500; color: var(--ink); padding-top: 10px; border-top: 1px dashed var(--line); margin: 0; }
+.step .fx { font-family: "Cambria Math", "STIX Two Math", Georgia, serif; font-size: 16px; padding: 8px 12px; background: var(--surface2); border-radius: 12px; overflow-x: auto; white-space: nowrap; margin-bottom: 10px; }
+.full { margin-top: 16px; }
+.full summary { cursor: pointer; font-weight: 500; }
+.full .eqs { display: grid; gap: 8px; margin-top: 12px; }
+.full .fx { font-family: "Cambria Math", "STIX Two Math", Georgia, serif; font-size: 17px; padding: 8px 12px; background: var(--surface2); border-radius: 12px; overflow-x: auto; white-space: nowrap; }
+.full p { color: var(--muted); font-size: 13.5px; margin: 10px 0 0; }
+.full b { color: var(--ink); font-weight: 600; }
+.foot { margin: 16px 4px 0; color: var(--muted); font-size: 13px; }
+
+
+.eqrows { display: grid; gap: 14px; margin-top: 14px; }
+.eqrow { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 18px 20px; min-width: 0; }
+.eqrow h3 { font-size: 16px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.eqrow h3 small { font-family: var(--font-body); font-weight: 400; font-size: 13.5px; color: var(--muted); }
+.eqrow .n { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: 13px; }
+.eqrow p { margin: 6px 0 10px; color: var(--muted); font-size: 14px; }
+.eqrow .fx { font-family: "Cambria Math", "STIX Two Math", Georgia, serif; font-size: 18px; padding: 10px 14px; background: var(--surface2); border-radius: 12px; overflow-x: auto; white-space: nowrap; }
+.eqrow .today { margin: 10px 0 0; padding-top: 10px; border-top: 1px dashed var(--line); color: var(--ink); font-weight: 500; font-size: 14px; }
+
+.eqrow .pw { display: inline-flex; flex-direction: column; gap: 3px; border-left: 2px solid var(--muted); padding-left: 12px; margin-left: 6px; vertical-align: middle; }
+.eqrow .where { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+.eqrow .where b { color: var(--ink); font-weight: 600; }
+.legend { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 14px; color: var(--muted); }
+.legend b { color: var(--ink); font-weight: 600; }
+.check { margin: 6px 0 0; font-size: 13.5px; color: var(--muted); }
+.check b { color: var(--ink); font-weight: 600; }
+@media (max-width: 980px) {
+  .row1 { grid-template-columns: minmax(0, 1fr); }
+  .row2, .steps { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .hero-head { padding: 22px 20px 0; }
+  .floats { position: static; flex-direction: column; align-items: stretch; padding: 12px 16px 0; }
+  .glass { min-width: 0; }
+  .pills button { padding: 7px 12px; }
+}
+@media (max-width: 480px) { .trio { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<div class="wrap">
+  <header class="nav">
+    <div class="logo">
+      <svg width="28" height="28" viewBox="0 0 30 30" aria-hidden="true">
+        <circle cx="15" cy="15" r="6" fill="var(--sun)"/>
+        <g stroke="var(--sun)" stroke-width="2" stroke-linecap="round">
+          <line x1="15" y1="2" x2="15" y2="6"/><line x1="15" y1="24" x2="15" y2="28"/>
+          <line x1="2" y1="15" x2="6" y2="15"/><line x1="24" y1="15" x2="28" y2="15"/>
+          <line x1="5.8" y1="5.8" x2="8.6" y2="8.6"/><line x1="21.4" y1="21.4" x2="24.2" y2="24.2"/>
+          <line x1="5.8" y1="24.2" x2="8.6" y2="21.4"/><line x1="21.4" y1="8.6" x2="24.2" y2="5.8"/>
+        </g>
+      </svg>
+      SOLARPREDICT
+    </div>
+    </header>
+
+  <div class="hero" id="resumen">
+    <div class="hero-head">
+      <h1>Así produce energía <em>tu panel solar</em></h1>
+      <p>Mueve la hora y mira cómo cambia la electricidad.</p>
+    </div>
+    <div class="scene-wrap">
+      <svg class="scene" id="scene" viewBox="0 0 800 440" role="img" aria-label="Casa con un panel solar en el techo y el sol según la hora"></svg>
+      <div class="floats">
+        <div class="glass">
+          <div class="lbl">Potencia ahora</div>
+          <div class="big num" id="fP">0<small>W</small></div>
+          <div class="sub" id="fG">Luz: 0 W/m²</div>
+        </div>
+        <div class="glass">
+          <div class="lbl">Energía generada hasta ahora</div>
+          <div class="big num" id="fE">0<small>kWh</small></div>
+          <div class="track"><i id="fBar"></i></div>
+          <div class="sub" id="fPct">0 % del total del día</div>
+        </div>
+      </div>
+    </div>
+    <div class="hero-bar">
+      <span class="clock num" id="clock">12:00</span>
+      <input type="range" id="timeSlider" min="4" max="20" step="0.0166667" value="12" aria-label="Hora del día">
+      <span class="sun-times" id="sunTimes"></span>
+      <button type="button" class="go" id="simBtn">SIMULAR</button>
+    </div>
+  </div>
+
+  <section id="graficas" aria-label="Simulación">
+    <div class="row1">
+      <form class="card" id="form" aria-label="Ajusta tu panel y el día">
+        <h3>Prueba tu propio día</h3>
+        <p class="cap">Mueve los controles y mira qué pasa.</p>
+        <div id="grp-main"></div>
+        <p class="note" id="pnom"></p>
+        </form>
+
+      <div class="card">
+        <div class="chart-top">
+          <h3>Potencia durante el día</h3>
+          <div class="readout" id="readout"></div>
+        </div>
+        <svg class="chart" id="chart" viewBox="0 0 640 270" role="img" aria-label="Gráfica del día"></svg>
+        <p class="cap" style="margin-top:6px">Toca la gráfica para cambiar la hora.</p>
+        <div class="integral">
+          <div class="eq1" id="integ"></div>
+          <div class="eq2">P(t) = η · A · G(t) · [ 1 + γ · ( T(t) − 25 ) ]</div>
+          <p>La energía es el área bajo la curva de potencia: la suma de todas las barras desde que empieza el sol (t₀) hasta que termina (t₁).</p>
+        </div>
+        <div class="trio">
+          <div><span>Energía del día</span><div class="num" id="kE">0<small>kWh</small></div></div>
+          <div><span>Potencia máxima</span><div class="num" id="kP">0<small>W</small></div></div>
+          <div><span>Temperatura máxima</span><div class="num" id="kT">0<small>°C</small></div></div>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <section id="como" aria-labelledby="ct">
+    <h2 id="ct" style="font-size:22px">Las fórmulas, paso a paso</h2>
+    <p class="cap" style="margin:4px 0 0">Cada gráfica sale de estas cuatro ideas, una detrás de otra. Abajo de cada fórmula aparece el resultado con los datos que tienes puestos arriba.</p>
+    <div class="eqrows">
+      <div class="eqrow">
+        <h3><span class="n">1</span>La luz del sol <small>(una función)</small></h3>
+        <p>Empieza en 0 cuando sale el sol, es máxima al mediodía y vuelve a 0 cuando termina el sol del día. Las nubes la reducen.</p>
+        <div class="fx">G(t) = <span class="pw"><span>G<sub>ef</sub> · sen( π (t − t<sub>0</sub>) / D ) &nbsp;&nbsp; si &nbsp; t<sub>0</sub> ≤ t ≤ t<sub>0</sub> + D</span><span>0 &nbsp;&nbsp; en otro caso</span></span></div>
+        <p class="where">donde G<sub>ef</sub> = G<sub>máx</sub> · (1 − 0,75 · n) · G<sub>máx</sub> = 900 W/m² · n = nubes (de 0 a 1) · t en horas · t<sub>0</sub> = hora en que empieza el sol · D = horas de sol</p>
+        <p class="today" id="s1"></p>
+      </div>
+      <div class="eqrow">
+        <h3><span class="n">2</span>El calor del panel <small>(una ecuación diferencial)</small></h3>
+        <p>Dice cuánto cambia la temperatura en cada instante: el panel se calienta con la luz que absorbe y se enfría con el aire.</p>
+        <div class="fx">C<sub>t</sub> · dT/dt = ( τα − η ) · G(t) − U · ( T − T<sub>a</sub> ) &nbsp;&nbsp; con &nbsp; T(0) = T<sub>a</sub></div>
+        <p class="where">donde T = temperatura del panel (°C) · T<sub>a</sub> = temperatura del aire · τα = 0,90 (fracción de luz que absorbe) · η = eficiencia · C<sub>t</sub> = 11 000 J/(m²·K) · U = 30 W/(m²·K) · <b>aquí t va en segundos</b> (1 h = 3600 s)</p>
+        <p class="today" id="s2"></p>
+      </div>
+      <div class="eqrow">
+        <h3><span class="n">3</span>La potencia <small>(lo que entrega el panel)</small></h3>
+        <p>Es la luz que cae sobre el panel por su eficiencia. Si el panel está por encima de 25 °C, produce un poco menos.</p>
+        <div class="fx">P(t) = η · A · G(t) · [ 1 + γ · ( T(t) − T<sub>ref</sub> ) ]</div>
+        <p class="where">donde A = superficie del panel (m²) · η = eficiencia · T<sub>ref</sub> = 25 °C · γ = −0,004 °C⁻¹ (el panel pierde 0,40 % de potencia por cada °C sobre 25 °C) · P en W</p>
+        <p class="today" id="s3"></p>
+      </div>
+      <div class="eqrow">
+        <h3><span class="n">4</span>La energía del día <small>(una integral definida)</small></h3>
+        <p>Sumar la potencia de todos los instantes del día es calcular el área bajo la curva de P(t).</p>
+        <div class="fx">E = ∫<sub>0</sub><sup>24</sup> P(t) dt</div>
+        <p class="where">donde t en horas (de 0 a 24) · P en W · E en Wh (se divide entre 1000 para dar kWh)</p>
+        <p class="today" id="s4"></p>
+      </div>
+    </div>
+    <p class="foot">Los valores son de simulación, no mediciones reales.</p>
+  </section>
+</div>
+
+<script>
+/* ===== Modelo ===== */
+var CT = 11000, TAU_ALPHA = 0.90, T_REF = 25;
+
+function simulate(p) {
+  var dt = 60, N = 1440, n = N + 1;
+  var Geff = p.gmax * (1 - 0.75 * p.cloud);
+  var ts = 12 - p.D / 2;
+  var G = new Float64Array(n), T = new Float64Array(n), P = new Float64Array(n), E = new Float64Array(n);
+  function Gf(h) { return (h >= ts && h <= ts + p.D) ? Geff * Math.sin(Math.PI * (h - ts) / p.D) : 0; }
+  function f(h, Tp) { return ((TAU_ALPHA - p.eta) * Gf(h) - p.U * (Tp - p.ta)) / CT; }
+  T[0] = p.ta;
+  var i, h, k1, k2, k3, k4, hh = dt / 3600;
+  for (i = 0; i < n; i++) {
+    h = i * hh;
+    G[i] = Gf(h);
+    if (i < N) {
+      k1 = f(h, T[i]);
+      k2 = f(h + hh / 2, T[i] + dt / 2 * k1);
+      k3 = f(h + hh / 2, T[i] + dt / 2 * k2);
+      k4 = f(h + hh, T[i] + dt * k3);
+      T[i + 1] = T[i] + dt / 6 * (k1 + 2 * k2 + 2 * k3 + k4);
+    }
+    P[i] = Math.max(0, p.eta * p.area * G[i] * (1 + p.gamma * (T[i] - T_REF)));
+    E[i] = i === 0 ? 0 : E[i - 1] + (P[i] + P[i - 1]) / 2 * hh;
+  }
+  var Eideal = 0, Einc = 0;
+  for (i = 1; i < n; i++) {
+    Eideal += (p.eta * p.area * (G[i] + G[i - 1]) / 2) * hh;
+    Einc += (p.area * (G[i] + G[i - 1]) / 2) * hh;
+  }
+  var Eexact = 2 * p.D / Math.PI * p.eta * p.area * Geff;
+  var iPk = 0, Tmax = -1e9;
+  for (i = 0; i < n; i++) { if (P[i] > P[iPk]) iPk = i; if (T[i] > Tmax) Tmax = T[i]; }
+  return { p: p, G: G, T: T, P: P, E: E, Geff: Geff, ts: ts, Eday: E[N], Eideal: Eideal, Eexact: Eexact, Einc: Einc,
+           Ppeak: P[iPk], tPeak: iPk / 60, Tmax: Tmax, Pnom: p.eta * p.area * 1000 };
+}
+/* END MODEL */
+
+/* ===== Parámetros ===== */
+var DEFAULTS = { area: 2.25, eta: 20, D: 12, cloud: 20, ta: 25 };
+var FIELDS = [
+  { id: 'area',  grp: 'main', label: 'Tamaño del panel',      unit: 'm²',    min: 0.5,  max: 10,   step: 0.05, d: 2 },
+  { id: 'eta',   grp: 'main', label: 'Eficiencia del panel',  unit: '%',     min: 10,   max: 26,   step: 0.5,  d: 1 },
+  { id: 'D',     grp: 'main', label: 'Horas de sol',          unit: 'h',     min: 4,    max: 14,   step: 0.5,  d: 1 },
+  { id: 'cloud', grp: 'main', label: 'Nubes',                 unit: '%',     min: 0,    max: 90,   step: 5,    d: 0 },
+  { id: 'ta',    grp: 'main', label: 'Temperatura del aire',  unit: '°C',    min: -5,   max: 45,   step: 1,    d: 0 }
+];
+
+function $(id) { return document.getElementById(id); }
+function fmt(v, d) { return Number(v).toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d }); }
+function hhmm(h) {
+  var m = Math.round(h * 60), a = Math.floor(m / 60) % 24, b = m % 60;
+  return (a < 10 ? '0' : '') + a + ':' + (b < 10 ? '0' : '') + b;
+}
+FIELDS.forEach(function (f) {
+  var d = document.createElement('div');
+  d.className = 'field';
+  d.innerHTML = '<label for="' + f.id + '">' + f.label + '</label><output id="' + f.id + '-out" for="' + f.id + '"></output>' +
+    '<input type="range" id="' + f.id + '" min="' + f.min + '" max="' + f.max + '" step="' + f.step + '" value="' + DEFAULTS[f.id] + '">';
+  $('grp-main').appendChild(d);
+});
+function readParams() {
+  var v = {};
+  FIELDS.forEach(function (f) { v[f.id] = parseFloat($(f.id).value); });
+  FIELDS.forEach(function (f) { $(f.id + '-out').textContent = fmt(v[f.id], f.d) + ' ' + f.unit; });
+  return { area: v.area, eta: v.eta / 100, gamma: -0.004, gmax: 900, D: v.D, cloud: v.cloud / 100, ta: v.ta, U: 30 };
+}
+
+/* ===== Escena ===== */
+var SC = { cx: 400, base: 330, rx: 330, ry: 270 };
+var RIDGE = [410, 126], EAVE = [558, 254];
+var dvec = [EAVE[0] - RIDGE[0], EAVE[1] - RIDGE[1]], dl = Math.hypot(dvec[0], dvec[1]);
+var nvec = [dvec[1] / dl, -dvec[0] / dl];
+var PU0 = 0.1, PU1 = 0.78, PT0 = -5, PT1 = -32;
+function panelPt(u, v) {
+  var t = PU0 + (PU1 - PU0) * u, off = PT0 + (PT1 - PT0) * v;
+  return [RIDGE[0] + dvec[0] * t + nvec[0] * off, RIDGE[1] + dvec[1] * t + nvec[1] * off];
+}
+function pts(a) { return a.map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' '); }
+
+function buildScene() {
+  var s = '<rect id="night" x="0" y="0" width="800" height="440" fill="var(--night)" opacity="0"/>' +
+    '<path d="M' + (SC.cx - SC.rx) + ' ' + SC.base + ' A' + SC.rx + ' ' + SC.ry + ' 0 0 1 ' + (SC.cx + SC.rx) + ' ' + SC.base + '" fill="none" stroke="var(--muted)" stroke-opacity="0.5" stroke-width="2" stroke-dasharray="2 9" stroke-linecap="round"/>' +
+    '<circle id="glow" cx="0" cy="0" r="40" fill="var(--sun)" opacity="0"/>' +
+    '<circle id="sun" cx="0" cy="0" r="20" fill="var(--sun)" opacity="0"/>' +
+    '<g id="clouds" fill="var(--cloud)">' +
+      '<g transform="translate(130 120)"><ellipse cx="0" cy="0" rx="50" ry="17"/><ellipse cx="-16" cy="-13" rx="26" ry="19"/><ellipse cx="16" cy="-17" rx="30" ry="21"/></g>' +
+      '<g transform="translate(610 92)"><ellipse cx="0" cy="0" rx="58" ry="19"/><ellipse cx="-18" cy="-14" rx="28" ry="21"/><ellipse cx="20" cy="-19" rx="34" ry="23"/></g>' +
+      '<g transform="translate(250 46)"><ellipse cx="0" cy="0" rx="44" ry="15"/><ellipse cx="-12" cy="-11" rx="22" ry="16"/><ellipse cx="14" cy="-14" rx="26" ry="17"/></g>' +
+    '</g>' +
+    '<rect x="0" y="340" width="800" height="100" fill="var(--ground)"/>' +
+    /* árboles */
+    '<g fill="var(--tree)"><rect x="168" y="278" width="9" height="62" rx="3" fill="var(--trunk)"/><ellipse cx="172" cy="262" rx="30" ry="42"/>' +
+    '<rect x="656" y="292" width="8" height="48" rx="3" fill="var(--trunk)"/><ellipse cx="660" cy="280" rx="24" ry="34"/>' +
+    '<ellipse cx="260" cy="338" rx="26" ry="14"/><ellipse cx="560" cy="338" rx="22" ry="12"/></g>' +
+    /* casa */
+    '<rect x="322" y="148" width="24" height="56" fill="var(--roof)"/>' +
+    '<rect x="290" y="250" width="240" height="90" fill="var(--house)"/>' +
+    '<rect x="332" y="290" width="36" height="50" rx="3" fill="var(--door)"/>' +
+    '<rect id="win1" x="408" y="270" width="48" height="38" rx="3" fill="var(--win)" fill-opacity="0.4"/>' +
+    '<rect id="win2" x="474" y="270" width="34" height="38" rx="3" fill="var(--win)" fill-opacity="0.4"/>' +
+    '<polygon points="262,254 ' + RIDGE.join(',') + ' 558,254" fill="var(--roof)"/>' +
+    '<line id="ray" x1="0" y1="0" x2="0" y2="0" stroke="var(--sun)" stroke-width="2.5" stroke-dasharray="7 8" opacity="0"/>' +
+    '<g id="cells" style="--cf: var(--cell)">';
+  var cols = 4, rows = 2, r, c, g = 0.016;
+  s += '<polygon points="' + pts([panelPt(0, 0), panelPt(1, 0), panelPt(1, 1), panelPt(0, 1)]) + '" fill="var(--roof)" stroke="var(--muted)" stroke-width="1.5" stroke-linejoin="round"/>';
+  for (r = 0; r < rows; r++) for (c = 0; c < cols; c++) {
+    s += '<polygon points="' + pts([panelPt(c / cols + g, r / rows + g * 2), panelPt((c + 1) / cols - g, r / rows + g * 2),
+      panelPt((c + 1) / cols - g, (r + 1) / rows - g * 2), panelPt(c / cols + g, (r + 1) / rows - g * 2)]) + '" style="fill: var(--cf)"/>';
+  }
+  s += '</g>';
+  $('scene').innerHTML = s;
+}
+
+var sim = null, curH = 12, tab = 'P', raf = null;
+
+function drawScene(h) {
+  var p = sim.p, f = (h - sim.ts) / p.D, up = f >= 0 && f <= 1, fc = Math.max(0, Math.min(1, f));
+  var sunH = up ? Math.sin(Math.PI * f) : 0;
+  var x = SC.cx - SC.rx * Math.cos(Math.PI * fc), y = SC.base - SC.ry * Math.sin(Math.PI * fc);
+  var i = Math.round(h * 60), g = sim.Geff > 0 ? sim.G[i] / sim.Geff : 0;
+  var sun = $('sun'), glow = $('glow'), ray = $('ray'), c = panelPt(0.5, 0.5);
+  sun.setAttribute('cx', x.toFixed(1)); sun.setAttribute('cy', y.toFixed(1));
+  glow.setAttribute('cx', x.toFixed(1)); glow.setAttribute('cy', y.toFixed(1));
+  glow.setAttribute('r', (28 + 28 * g).toFixed(1));
+  sun.setAttribute('opacity', up ? 1 : 0);
+  glow.setAttribute('opacity', up ? (0.14 + 0.3 * g).toFixed(2) : 0);
+  ray.setAttribute('x1', x.toFixed(1)); ray.setAttribute('y1', y.toFixed(1));
+  ray.setAttribute('x2', c[0].toFixed(1)); ray.setAttribute('y2', c[1].toFixed(1));
+  ray.setAttribute('opacity', up ? (0.2 + 0.7 * g).toFixed(2) : 0);
+  var dark = 1 - Math.min(1, sunH * 2.5);
+  $('night').setAttribute('opacity', (0.6 * dark).toFixed(2));
+  $('win1').setAttribute('fill-opacity', (0.4 + 0.6 * dark).toFixed(2));
+  $('win2').setAttribute('fill-opacity', (0.4 + 0.6 * dark).toFixed(2));
+  var heat = Math.max(0, Math.min(1, (sim.T[i] - 20) / 45)) * 80;
+  $('cells').style.setProperty('--cf', 'color-mix(in srgb, var(--accent) ' + heat.toFixed(0) + '%, var(--cell))');
+  $('clouds').setAttribute('opacity', Math.min(0.95, p.cloud / 0.6 * 0.9).toFixed(2));
+}
+
+/* ===== Gráfica de barras ===== */
+var CW = 640, CH = 250, ML = 44, MR = 8, MT = 10, MB = 28, PW = CW - ML - MR, PH = CH - MT - MB;
+var NB = 96, X0 = 4, X1 = 20;
+var TABS = [{ k: 'P', label: 'Potencia', unit: 'W', d: 0 }];
+var bars = [], curArr = null;
+
+function niceStep(raw) {
+  var e = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / e;
+  return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * e;
+}
+function series(k) {
+  if (k !== 'E') return sim[k];
+  var o = new Float64Array(sim.E.length), i;
+  for (i = 0; i < o.length; i++) o[i] = sim.E[i] / 1000;
+  return o;
+}
+function tickTxt(step, v) { return fmt(v, Number.isInteger(step) ? 0 : (Math.round(step * 10) / 10 === step ? 1 : 2)); }
+
+function renderChart() {
+  var spec = TABS.filter(function (t) { return t.k === tab; })[0], arr = series(tab), i, mx = 0, mn = 1e9, lo = 0, hi;
+  curArr = arr;
+  for (i = X0 * 60; i <= X1 * 60; i++) { if (arr[i] > mx) mx = arr[i]; if (arr[i] < mn) mn = arr[i]; }
+  if (tab === 'T') { lo = Math.floor(Math.min(mn, sim.p.ta) / 5) * 5; hi = Math.ceil(Math.max(mx, sim.p.ta + 1) / 5) * 5; }
+  else hi = Math.max(mx * 1.05, tab === 'E' ? 0.1 : 1);
+  var step = niceStep((hi - lo) / 4);
+  lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+  if (hi === lo) hi = lo + step;
+  var sy = function (v) { return MT + PH - (v - lo) / (hi - lo) * PH; };
+  var s = '', v, h, k, bw = PW / NB;
+  for (v = lo; v <= hi + step / 1000; v += step) {
+    s += '<line class="gl" x1="' + ML + '" x2="' + (CW - MR) + '" y1="' + sy(v).toFixed(1) + '" y2="' + sy(v).toFixed(1) + '"/>' +
+         '<text x="' + (ML - 8) + '" y="' + (sy(v) + 4).toFixed(1) + '" text-anchor="end">' + tickTxt(step, v) + '</text>';
+  }
+  for (h = X0; h <= X1; h += 2) {
+    s += '<text x="' + (ML + (h - X0) / (X1 - X0) * PW).toFixed(1) + '" y="' + (CH - 8) + '" text-anchor="' + (h === X1 ? 'end' : 'middle') + '">' + hhmm(h) + '</text>';
+  }
+  for (k = 0; k < NB; k++) {
+    var val = arr[X0 * 60 + k * 10], top = sy(val), ht = Math.max(2, sy(lo) - top);
+    s += '<rect data-k="' + k + '" x="' + (ML + k * bw + bw * 0.18).toFixed(2) + '" y="' + (sy(lo) - ht).toFixed(2) + '" width="' + (bw * 0.64).toFixed(2) + '" height="' + ht.toFixed(2) + '" rx="2"/>';
+  }
+  if (tab === 'T') {
+    s += '<line x1="' + ML + '" x2="' + (CW - MR) + '" y1="' + sy(sim.p.ta).toFixed(1) + '" y2="' + sy(sim.p.ta).toFixed(1) + '" stroke="var(--muted)" stroke-width="1.3" stroke-dasharray="5 5"/>' +
+         '<text x="' + (CW - MR - 2) + '" y="' + (sy(sim.p.ta) - 6).toFixed(1) + '" text-anchor="end">aire</text>';
+  }
+  $('chart').innerHTML = s;
+  bars = Array.prototype.slice.call($('chart').querySelectorAll('rect'));
+  paintBars();
+  $('chart').setAttribute('aria-label', 'Gráfica del día: ' + spec.label + ' en ' + spec.unit);
+}
+function paintBars() {
+  var kc = (curH * 60 - X0 * 60) / 10;
+  bars.forEach(function (r, k) { r.setAttribute('class', k <= kc ? 'on' : 'off'); });
+}
+
+/* ===== Hora actual ===== */
+function setTime(h) {
+  curH = h;
+  var i = Math.round(h * 60), spec = TABS.filter(function (t) { return t.k === tab; })[0];
+  $('timeSlider').value = h;
+  $('clock').textContent = hhmm(h);
+  $('fP').innerHTML = fmt(sim.P[i], 0) + '<small>W</small>';
+  $('fG').textContent = 'Luz del sol: ' + fmt(sim.G[i], 0) + ' W/m²';
+  $('fE').innerHTML = fmt(sim.E[i] / 1000, 2) + '<small>kWh</small>';
+  var pct = sim.Eday > 0 ? sim.E[i] / sim.Eday * 100 : 0;
+  $('fBar').style.width = pct.toFixed(1) + '%';
+  $('fPct').textContent = fmt(pct, 0) + ' % del total del día (' + fmt(sim.Eday / 1000, 2) + ' kWh)';
+  var val = curArr ? curArr[i] : 0;
+  $('readout').innerHTML = hhmm(h) + ' · <b>' + fmt(val, spec.d) + ' ' + spec.unit + '</b>';
+  drawScene(h);
+  paintBars();
+}
+
+/* ===== Resultados ===== */
+function renderResults() {
+  var p = sim.p, i;
+  $('pnom').innerHTML = 'Tu panel entrega como máximo <b>' + fmt(sim.Pnom, 0) + ' W</b> con sol pleno y 25 °C.';
+  $('sunTimes').textContent = 'Sol de ' + hhmm(sim.ts) + ' a ' + hhmm(sim.ts + p.D) + ' (' + fmt(p.D, 1) + ' h)';
+  $('kE').innerHTML = fmt(sim.Eday / 1000, 2) + '<small>kWh</small>';
+  $('kP').innerHTML = fmt(sim.Ppeak, 0) + '<small>W</small>';
+  
+  $('kT').innerHTML = fmt(sim.Tmax, 1) + '<small>°C</small>';
+  var kwh = sim.Eday / 1000;
+  $('integ').innerHTML = 'E = <span style="font-size:1.5em;vertical-align:middle;line-height:1">∫</span><span class="lim"><span>' + hhmm(sim.ts + p.D) + '</span><span>' + hhmm(sim.ts) + '</span></span>P(t) dt = <b>' + fmt(kwh, 2) + ' kWh</b>';
+
+  /* pasos */
+  var ipk = Math.round(sim.tPeak * 60), Gp = sim.G[ipk], Tp = sim.T[ipk];
+  $('s1').innerHTML = 'Con tus datos: G<sub>ef</sub> = 900 · (1 − 0,75 · ' + fmt(p.cloud, 2) + ') = ' + fmt(sim.Geff, 0) + ' W/m², el sol empieza a las ' + hhmm(sim.ts) + ' (t<sub>0</sub>) y dura D = ' + fmt(p.D, 1) + ' h, hasta las ' + hhmm(sim.ts + p.D) + '.';
+  $('s2').innerHTML = 'Con tus datos: con el aire a ' + fmt(p.ta, 0) + ' °C, el panel llega a ' + fmt(sim.Tmax, 1) + ' °C a las ' + hhmm(sim.tPeak) + '.';
+  $('s3').innerHTML = 'Con tus datos, a las ' + hhmm(sim.tPeak) + ': P = ' + fmt(p.eta, 2) + ' · ' + fmt(p.area, 2) + ' · ' + fmt(Gp, 0) + ' · [1 − 0,004 · (' + fmt(Tp, 1) + ' − 25)] = ' + fmt(sim.Ppeak, 0) + ' W.';
+  $('s4').innerHTML = 'Con tus datos: E = ' + fmt(sim.Eday, 0) + ' Wh = ' + fmt(kwh, 2) + ' kWh.';
+}
+
+function update() {
+  sim = simulate(readParams());
+  renderChart();
+  renderResults();
+  setTime(curH);
+}
+
+/* ===== Reproducir el día ===== */
+function stopPlay() { if (raf) { cancelAnimationFrame(raf); raf = null; } $('simBtn').textContent = 'SIMULAR'; }
+function play() {
+  stopPlay();
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setTime(12); return; }
+  var a = Math.max(X0, sim.ts - 0.5), b = Math.min(X1, sim.ts + sim.p.D + 0.5), dur = 7000, t0 = null;
+  $('simBtn').textContent = 'SIMULANDO…';
+  function step(ts) {
+    if (t0 === null) t0 = ts;
+    var k = Math.min(1, (ts - t0) / dur);
+    setTime(a + (b - a) * k);
+    if (k < 1) raf = requestAnimationFrame(step); else stopPlay();
+  }
+  raf = requestAnimationFrame(step);
+}
+
+/* ===== Eventos ===== */
+function chartPointer(e) {
+  var r = $('chart').getBoundingClientRect(), x = (e.clientX - r.left) / r.width * CW;
+  var h = X0 + (x - ML) / PW * (X1 - X0);
+  stopPlay(); setTime(Math.max(X0, Math.min(X1, h)));
+}
+$('chart').addEventListener('pointermove', chartPointer);
+$('chart').addEventListener('pointerdown', chartPointer);
+$('form').addEventListener('input', function () { stopPlay(); update(); });
+$('form').addEventListener('submit', function (e) { e.preventDefault(); });
+$('timeSlider').addEventListener('input', function (e) { stopPlay(); setTime(parseFloat(e.target.value)); });
+$('simBtn').addEventListener('click', function () { update(); play(); });
+buildScene();
+update();
+</script>
